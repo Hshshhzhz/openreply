@@ -1,0 +1,37 @@
+name: Build OpenReply for VPS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get OpenReply source
+        uses: actions/checkout@v4
+        with:
+          repository: diwennee/openreply
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build and export the VPS image
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout --detach 553bd17
+          docker build --platform linux/amd64 -t openreply-app:553bd17 .
+          docker save openreply-app:553bd17 | gzip -1 > openreply-553bd17.tar.gz
+          sha256sum openreply-553bd17.tar.gz > SHA256SUMS
+
+      - name: Upload the image
+        uses: actions/upload-artifact@v4
+        with:
+          name: openreply-vps-553bd17
+          path: |
+            openreply-553bd17.tar.gz
+            SHA256SUMS
+          compression-level: 0
+          retention-days: 3
